@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 void main() => runApp(const MyApp());
 
@@ -9,9 +10,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const String appTitle = 'Flutter layout demo';
     return MaterialApp(
-      debugShowCheckedModeBanner: false,
       title: appTitle,
-      theme: ThemeData(primarySwatch: Colors.purple),
       home: Scaffold(
         appBar: AppBar(title: const Text(appTitle)),
         body: const SingleChildScrollView(
@@ -41,7 +40,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
-// ----------------- IMAGE SECTION -----------------
+// ================= IMAGE SECTION =================
 class ImageSection extends StatelessWidget {
   const ImageSection({super.key, required this.image});
 
@@ -49,16 +48,11 @@ class ImageSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      image,
-      width: 600,
-      height: 240,
-      fit: BoxFit.cover,
-    );
+    return Image.asset(image, width: 600, height: 240, fit: BoxFit.cover);
   }
 }
 
-// ----------------- TITLE SECTION -----------------
+// ================= TITLE SECTION =================
 class TitleSection extends StatelessWidget {
   const TitleSection({super.key, required this.name, required this.location});
 
@@ -90,7 +84,6 @@ class TitleSection extends StatelessWidget {
             ),
           ),
           Icon(Icons.star, color: Colors.red[500]),
-          const SizedBox(width: 4),
           const Text('41'),
         ],
       ),
@@ -98,14 +91,13 @@ class TitleSection extends StatelessWidget {
   }
 }
 
-// ----------------- BUTTON SECTION -----------------
+// ================= BUTTON SECTION =================
 class ButtonSection extends StatelessWidget {
   const ButtonSection({super.key});
 
   @override
   Widget build(BuildContext context) {
     final Color color = Theme.of(context).primaryColor;
-
     return SizedBox(
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -154,20 +146,65 @@ class ButtonWithText extends StatelessWidget {
   }
 }
 
-// ----------------- TEXT SECTION -----------------
+// ================= TEXT SECTION (com menu de contexto) =================
 class TextSection extends StatelessWidget {
   const TextSection({super.key, required this.description});
 
   final String description;
 
+  void _showContextMenu(BuildContext context, Offset globalPosition) async {
+    final RenderBox overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox;
+
+    final value = await showMenu(
+      context: context,
+      position: RelativeRect.fromRect(
+        globalPosition & const Size(40, 40),
+        Offset.zero & overlay.size,
+      ),
+      items: const [
+        PopupMenuItem(
+          value: 'copiar',
+          child: Text('Copiar'),
+        ),
+        PopupMenuItem(
+          value: 'compartilhar',
+          child: Text('Compartilhar'),
+        ),
+      ],
+    );
+
+    if (value == 'copiar') {
+      Clipboard.setData(ClipboardData(text: description));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Texto copiado!')),
+      );
+    } else if (value == 'compartilhar') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Função de compartilhar aqui')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.all(32),
-      child: Text(
-        description,
-        softWrap: true,
+      child: GestureDetector(
+        // 👇 Clique direito no desktop
+        onSecondaryTapDown: (details) {
+          _showContextMenu(context, details.globalPosition);
+        },
+        // 👇 Pressionar e segurar no celular
+        onLongPressStart: (details) {
+          _showContextMenu(context, details.globalPosition);
+        },
+        child: Text(
+          description,
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
       ),
     );
   }
 }
+
